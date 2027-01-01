@@ -8,16 +8,14 @@ const gutil = require('gulp-util')
 const inject = require('gulp-inject')
 const del = require('del')
 const randomstring = require('randomstring')
-const templateCache = require('gulp-angular-templatecache');
+const templateCache = require('gulp-angular-templatecache')
 
-
-// javascripts -----------------------------
+// JAVASCRIPT
 var js_libs = [
   './panel/libs/js/jquery-3.1.1.min.js',
   './panel/libs/js/lodash.min.js',
   './panel/libs/js/moment.min.js',
   './panel/libs/js/socket.io.min.js',
-  // angular libs
   './panel/libs/js/angular.min.js',
   './panel/libs/js/angular-animate.min.js',
   './panel/libs/js/angular-duration-format.js',
@@ -32,7 +30,7 @@ var js_libs = [
   './panel/libs/js/http-auth-interceptor.min.js',
   './panel/libs/js/ui-bootstrap-2.5.0.min.js',
   './panel/libs/js/ui-bootstrap-tpls-2.5.0.min.js',
-  './panel/libs/js/angular-loading-bar.min.js',
+  './panel/libs/js/angular-loading-bar.min.js'
 ]
 
 var app_js = [
@@ -43,99 +41,134 @@ var app_js = [
   './panel/controllers/**/*.js',
   './panel/directives/**/*.js',
   './panel/services/**/*.js',
-  './panel/filters/**/*.js',
+  './panel/filters/**/*.js'
 ]
 
 var copy_files = [
   './panel/index.html'
 ]
 
-gulp.task('clean', function (done) {
-  del(['./dist'])
-    .then(function () {
-      done();
-    })
-    .catch(function(err) {
-      done(err);
-    })
-})
+// CSS
+var css_libs = [
+  './panel/libs/css/bootstrap.min.css',
+  './panel/libs/css/angular-toastr.min.css',
+  './panel/libs/css/angular-loading-bar.min.css'
+]
 
-gulp.task('lint', function () {
-  var s = gulp.src(app_js)
-  if (process.env.NODE_ENV != 'production') {
-    s = s
+var app_css = [
+  './panel/css/**/*.css'
+]
+
+// CLEAN
+function clean() {
+  return del(['./dist'])
+}
+
+// LINT
+function lint() {
+  var stream = gulp.src(app_js)
+
+  if (process.env.NODE_ENV !== 'production') {
+    stream = stream
       .pipe(jshint())
       .pipe(jshint.reporter('default'))
   }
-  return s;
-})
 
-gulp.task('js:build', ['lint', 'clean'], function() {
-  var filename = 'application-' + randomstring.generate() + '.js';
+  return stream
+}
+
+// JAVASCRIPT BUILD
+function jsBuild() {
+  var filename = 'application-' + randomstring.generate() + '.js'
+
   var stream = gulp.src(js_libs.concat(app_js))
     .pipe(concat(filename))
 
   if (process.env.NODE_ENV === 'production') {
     stream = stream
       .pipe(uglify())
-      .on('error', function (err) { gutil.log(gutil.colors.red('[Error]'), err.toString()); })
+      .on('error', function(err) {
+        gutil.log(gutil.colors.red('[Error]'), err.toString())
+      })
   }
 
   return stream.pipe(gulp.dest('./dist/js'))
-})
+}
 
-// ------------ CSS -----------------------------
+// CSS BUILD
+function cssBuild() {
+  var filename = 'application-' + randomstring.generate() + '.css'
 
-var css_libs = [
-  './panel/libs/css/bootstrap.min.css',
-  './panel/libs/css/angular-toastr.min.css',
-  './panel/libs/css/angular-loading-bar.min.css',
-]
-
-var app_css = [
-  './panel/css/**/*.css',
-]
-
-gulp.task('css:build', ['clean'], function() {
-  var filename = 'application-' + randomstring.generate() + '.css';
   return gulp.src(css_libs.concat(app_css))
     .pipe(concat(filename))
     .pipe(gulp.dest('./dist/css'))
-})
+}
 
-gulp.task('copy', ['clean'], function () {
+// COPY FILES
+function copy() {
   return gulp.src(copy_files)
     .pipe(gulp.dest('./dist'))
-});
+}
 
-gulp.task('templates', ['clean'], function () {
+// ANGULAR TEMPLATES
+function templates() {
   return gulp.src('./panel/views/**/*.html')
     .pipe(templateCache({
       filename: 'templates-' + randomstring.generate() + '.js',
       module: 'templates',
-      standalone: true
+      standalone: true,
+      transformUrl: function(url) {
+        return url.replace(/^\/+/, '')
+      }
     }))
-    .pipe(gulp.dest('./dist/js'));
-})
+    .pipe(gulp.dest('./dist/js'))
+}
 
-gulp.task('inject', ['js:build', 'css:build', 'templates', 'copy'], function() {
-  var target = gulp.src('./dist/index.html');
-  var sources = gulp.src(['./dist/**/*.js', './dist/**/*.css']);
+// INJECT
+function injectFiles() {
+  var target = gulp.src('./dist/index.html')
+  var sources = gulp.src([
+    './dist/**/*.js',
+    './dist/**/*.css'
+  ], {
+    read: false
+  })
 
-  return target.pipe(inject(sources, {
-    ignorePath: 'dist'
-  })).pipe(gulp.dest('./dist'))
-})
+  return target
+    .pipe(inject(sources, {
+      ignorePath: 'dist'
+    }))
+    .pipe(gulp.dest('./dist'))
+}
 
-// ------------- BUILD ----------------------------
+// BUILD
+const build = gulp.series(
+  clean,
+  gulp.parallel(
+    lint,
+    jsBuild,
+    cssBuild,
+    templates,
+    copy
+  ),
+  injectFiles
+)
 
-gulp.task('watch', [], function() {
+// WATCH
+function watchFiles() {
   gulp.watch([
     'panel/**/*',
-    '!dist/**/*',
-  ], ['default']);
-});
+    '!dist/**/*'
+  ], build)
+}
 
-
-gulp.task('default', ['js:build', 'css:build', 'inject'])
-
+// GULP TASKS
+gulp.task('clean', clean)
+gulp.task('lint', lint)
+gulp.task('js:build', gulp.series(clean, lint, jsBuild))
+gulp.task('css:build', cssBuild)
+gulp.task('copy', copy)
+gulp.task('templates', templates)
+gulp.task('inject', injectFiles)
+gulp.task('watch', watchFiles)
+gulp.task('default', build)

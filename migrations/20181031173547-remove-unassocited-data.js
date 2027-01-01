@@ -1,57 +1,71 @@
 'use strict';
 
-var sequelize = require('../config/sequelize')
-var q = require('q')
+var sequelize = require('../config/sequelize');
+var q = require('q');
+var Sequelize = require('sequelize');
+var Op = Sequelize.Op;
 
-var Bot = require('../models/bot')
-var Message = require('../models/message.js')
-var CallLog = require('../models/call_log.js')
-var Command = require('../models/command.js')
-var Contact = require('../models/contact.js')
-var Permission = require('../models/permission')
+var Bot = require('../models/bot');
+var Message = require('../models/message');
+var CallLog = require('../models/call_log');
+var Command = require('../models/command');
+var Contact = require('../models/contact');
+var Permission = require('../models/permission');
 
 module.exports = {
-  up: function(queryInterface, Sequelize) {
-    /*
-      Add altering commands here.
-      Return a promise to correctly handle asynchronicity.
+  up: async function(queryInterface, Sequelize) {
+    var bots = await Bot.findAll();
 
-      Example:
-      return queryInterface.createTable('users', { id: Sequelize.INTEGER });
-      */
+    if (!bots || bots.length === 0) {
+      return;
+    }
 
-    return Bot.findAll()
-      .then(function (bots) {
+    var ids = bots.map(function(bot) {
+      return bot.id;
+    });
 
-        if (bots.length === 0 || !bots) return;
+    console.log('bot ids:', ids);
 
-        var ids = bots.map(function (bot) {
-          return bot.id;
-        })
-
-        console.log("bot ids: ", ids);
-
-        var queries = []
-
-        queries.push(Message.destroy({where: {uid: {$notIn: ids}}}))
-        queries.push(CallLog.destroy({where: {uid: {$notIn: ids}}}))
-        queries.push(Command.destroy({where: {uid: {$notIn: ids}}}))
-        queries.push(Contact.destroy({where: {uid: {$notIn: ids}}}))
-        queries.push(Permission.destroy({where: {uid: {$notIn: ids}}}))
-
-        return q.all(queries)
-
+    await Promise.all([
+      Message.destroy({
+        where: {
+          uid: {
+            [Op.notIn]: ids
+          }
+        }
+      }),
+      CallLog.destroy({
+        where: {
+          uid: {
+            [Op.notIn]: ids
+          }
+        }
+      }),
+      Command.destroy({
+        where: {
+          uid: {
+            [Op.notIn]: ids
+          }
+        }
+      }),
+      Contact.destroy({
+        where: {
+          uid: {
+            [Op.notIn]: ids
+          }
+        }
+      }),
+      Permission.destroy({
+        where: {
+          uid: {
+            [Op.notIn]: ids
+          }
+        }
       })
-
+    ]);
   },
 
-  down: function(queryInterface, Sequelize) {
-    /*
-      Add reverting commands here.
-      Return a promise to correctly handle asynchronicity.
-
-      Example:
-      return queryInterface.dropTable('users');
-      */
+  down: async function(queryInterface, Sequelize) {
+    // This data cleanup cannot be automatically reversed.
   }
 };
