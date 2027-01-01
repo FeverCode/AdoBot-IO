@@ -1,3 +1,4 @@
+
 {
   "defaults": {
     "charset": "utf8mb4",
@@ -9,7 +10,10 @@
     "database": "adobot",
     "host": "127.0.0.1",
     "dialect": "mysql",
-    "admin" : {
+    "dialectOptions": {
+      "allowPublicKeyRetrieval": true
+    },
+    "admin": {
       "username": "admin",
       "password": "admin"
     }
@@ -25,7 +29,7 @@
     "admin": {
       "username": {
         "use_env_variable": "ADMIN_USERNAME"
-      } ,
+      },
       "password": {
         "use_env_variable": "ADMIN_PASSWORD"
       }
