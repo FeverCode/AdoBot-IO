@@ -6,8 +6,7 @@
   "scripts": {
     "migrate": "./node_modules/.bin/sequelize db:migrate",
     "build": "./node_modules/.bin/gulp",
-    "start": "node index.js",
-    "postinstall": "run-s migrate build",
+    "start": "./node_modules/.bin/sequelize db:migrate && node index.js",
     "dev": "run-s build start"
   },
   "repository": {
@@ -51,5 +50,11 @@
     "gulp-watch": "^4.3.11",
     "jshint": "^2.9.6",
     "npm-run-all": "^4.1.5"
+  },
+  "engines": {
+    "node": ">=18 <=22"
+  },
+  "overrides": {
+    "graceful-fs": "^4.2.11"
   }
 }
